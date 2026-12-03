@@ -61,7 +61,6 @@ void StateBombOutOutIn::procAnim() {
     obj().model().rotCtrl().initRotH(mRotH);
 }
 
-// TODO: the original keeps the time rate in f30 and the phase rate in f31; here they are the other way round.
 void StateBombOutOutIn::procMove() {
     Custom& custom = DynamicCastToRef<Custom, ICustom>(obj().custom());
     mIntpRate += 0.05f;
@@ -72,9 +71,10 @@ void StateBombOutOutIn::procMove() {
     if (mXRate > 1.0f) {
         mXRate = 1.0f;
     }
+    f32 rate;
     f32 t = static_cast<f32>(mCount) / 260.0f;
     Vector2 pos;
-    f32 rate = 0.0f;
+    rate = 0.0f;
     switch (mPhase) {
     case 0:
         rate = 0.0f;

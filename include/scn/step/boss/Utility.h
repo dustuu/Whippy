@@ -11,6 +11,9 @@
 
 namespace scn {
 namespace step {
+
+class Component;
+
 namespace boss {
 
 class Boss;
@@ -32,6 +35,7 @@ public:
     static void GenerateStarEffect(Boss& boss, const hel::math::Vector2& pos, const hel::math::Vector2& speed, map::BinEnemyVariation variation,
                                    u32 count);
     static hel::math::Vector3 GetHatedHeroPos(Boss& boss);
+    static bool IsArena(Component& component);
     static bool IsArena(Boss& boss);
     static int GetRetryCount(Boss& boss);
     static void GenerateStarEffect(Boss& boss, const hel::math::Vector2& pos, const hel::math::Vector2& speed, map::BinEnemyVariation variation);
