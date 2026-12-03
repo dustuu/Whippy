@@ -1,8 +1,10 @@
 #ifndef SCN_STEP_CARRYITEM_USER_H
 #define SCN_STEP_CARRYITEM_USER_H
 
+#include "hel/math/Matrix34.h"
 #include "hel/math/Vector2.h"
 #include "hel/math/Vector3.h"
+#include "scn/step/carryitem/CarryItem.h"
 #include "types.h"
 
 namespace ocoll {
@@ -14,9 +16,11 @@ namespace step {
 
 class Component;
 
-namespace carryitem {
+namespace ogen {
+class Generator;
+}
 
-class CarryItem;
+namespace carryitem {
 
 class User {
 public:
@@ -24,12 +28,22 @@ public:
 
     bool chkCollide(const hel::math::Vector2& pos);
     void clearTargetItem();
+    void useItem(CarryItem& item);
     bool isItemExist() const;
     int targetItemKind() const;
+    u32 targetItemSubKind() const;
     int targetItemUseCount() const;
+    hel::math::Vector3 targetItemPos() const;
+    hel::math::Vector3 targetItemRideOffset() const;
+    hel::math::Matrix34 targetItemRideMatrix() const;
     void setIsValid(bool isValid);
+    void onStepOver(ogen::Generator* generator);
+    void setNextStateSpaceJump();
+    void setNextStateDefault();
+    void setObjStopSpecial();
+    void unsetObjStopSpecial();
+    bool isBaloonBombDanger() const;
     void setIsBackDir(bool isBackDir);
-    void useItem(CarryItem& item);
     const ::ocoll::Owner& owner() const { return *reinterpret_cast<const ::ocoll::Owner* const*>(this)[1]; }
     // TODO: names; the u32 at 0x48 is what a throw state counts while the button is held.
     void set_48(u32 value) { reinterpret_cast<u32*>(this)[0x48 / 4] = value; }
@@ -51,17 +65,19 @@ public:
     hel::math::Vector3 getStepShoeScale() const { return _58; }
 
 private:
-    u32 _0;
+    Component& mComponent;
     ::ocoll::Owner& mOwner;
-    u32 _8[5];
+    util::ObjRefHandle<CarryItem> mTargetItem;
+    bool mIsValid;
+    bool mIsItemExist;
     hel::math::Vector3 mConstraintPos;
     hel::math::Vector3 mOwnerPos;
-    u32 _34[3];
+    hel::math::Vector3 _34;
     bool mIsRightDir;
     bool mIsBackDir;
     bool mIsWalk;
     bool mIsRun;
-    u32 _44;
+    bool _44;
     u32 _48;
     u32 _4C;
     bool mIsNoUseSE;

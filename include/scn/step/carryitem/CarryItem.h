@@ -37,6 +37,9 @@ class SoundSE;
 class Water;
 class WorldCage;
 }
+namespace item {
+class Catcher;
+}
 namespace ogen {
 class Generator;
 }
@@ -72,12 +75,38 @@ public:
         ~Owner();
 
         void unset();
+        ObjRefHandle<scn::step::carryitem::CarryItem> handle();
 
     private:
         scn::step::carryitem::CarryItem* mObj;
         u8 _4[0x10];
     };
 
+#ifdef UTIL_OBJREFHANDLE_ASSIGNMENT_IN_CLASS
+    ObjRefHandle& operator=(const ObjRefHandle& other) {
+        if (this->isLink()) {
+            this->unlink();
+        }
+        this->mObj = 0;
+        if (other.isAlive()) {
+            this->mObj = other.mObj;
+        }
+        if (other.isLink()) {
+            nw4r::ut::LinkList<ObjListNode<scn::step::carryitem::CarryItem, ObjListDummyType>, 0>* list =
+                static_cast<nw4r::ut::LinkList<ObjListNode<scn::step::carryitem::CarryItem, ObjListDummyType>, 0>*>(
+                    other.mList);
+            this->mList = list;
+            list->Insert(
+                nw4r::ut::detail::LinkListImpl::Iterator(
+                    reinterpret_cast<nw4r::ut::LinkListNode*>(reinterpret_cast<char*>(list) + 4)),
+                nw4r::ut::LinkList<ObjListNode<scn::step::carryitem::CarryItem, ObjListDummyType>, 0>::GetNodeFromPointer(
+                    this));
+        }
+        return *this;
+    }
+    bool isAlive() const { return this->mObj != 0; }
+    bool isNull() const { return !isAlive(); }
+#endif
     scn::step::carryitem::CarryItem* operator->() const { return mObj; }
     // TODO: stands for whatever the original tests a handle with, which is expanded where Switch uses it.
     scn::step::carryitem::CarryItem* ptr() const { return mObj; }
@@ -95,6 +124,24 @@ public:
     ~CarryItem();
 
     map::BinCarryItemKind kind() const;
+    util::ObjRefHandle<CarryItem> handle();
+    void procAnim();
+    void procMove();
+    void procMapColl();
+    void procConstraint();
+    void procFixPos();
+    void procObjCollReact();
+    void procReadyToRender();
+    void updateUseGPU();
+    void drawDebug();
+    void setObjGenerator(ogen::Generator& generator);
+    void setUser(User& user);
+    bool chkCollide(const hel::math::Vector2& pos, u64 uid);
+    bool chkCollideSwitch(const hel::math::Vector2& pos);
+    void setNextStateGather(item::Catcher& catcher);
+    bool isWalkThroughItem() const;
+    bool isRunThroughItem() const;
+    bool isAirThroughItem() const;
     f32 getThrowPowerRate() const;
     void setNextStateDefault();
     void put(const Desc& desc);

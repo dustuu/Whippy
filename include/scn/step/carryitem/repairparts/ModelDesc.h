@@ -10,7 +10,7 @@ namespace repairparts {
 
 namespace ModelDesc {
 
-chara::ModelDesc& Create();
+chara::ModelDesc& Create(u32 variation);
 
 }
 

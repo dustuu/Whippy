@@ -40,29 +40,29 @@ void Utility::UpdateFlash(CarryItem& carryItem) {
     }
 }
 
-// TODO: r29 and r30 are swapped: the original keeps the parameters in r30 and the first threshold in r29.
+// TODO: two instructions differ: the original adds into r29 (the register the threshold and base share), this
+// adds into r3. A u32 base takes r29 but swaps it with the parameters' r30.
 f32 Utility::UpdateFlash(CarryItem& carryItem, f32 angle) {
     if (!IsDanger(carryItem) && !IsWarn(carryItem)) {
         return angle;
     }
     f32 wave;
     f32 rate;
-    u32 base;
     const Param& param = carryItem.param().prismShield();
-    base = param._0;
-    rate = (static_cast<f32>(carryItem.useCount()) - static_cast<f32>(base))
-           / (static_cast<f32>(param._8) - static_cast<f32>(base));
+    u32 threshold = param._0;
+    rate = (static_cast<f32>(carryItem.useCount()) - static_cast<f32>(threshold))
+           / (static_cast<f32>(param._8) - static_cast<f32>(threshold));
     if (IsDanger(carryItem)) {
         angle += param._14 * rate;
     } else if (IsWarn(carryItem)) {
         angle += param._10;
     }
     wave = 0.5f * Math::SinDegF(angle) + 0.5f;
-    base = static_cast<u8>(param._20);
+    u8 base = param._20;
     u8 alpha = base - static_cast<int>(static_cast<f32>(param._28) * wave);
     if (IsDanger(carryItem) && rate >= 0.7f) {
-        base += static_cast<int>((rate - 0.7f) / 0.3f * static_cast<f32>(param._24));
-        alpha = base - static_cast<int>((1.5f - rate) * (static_cast<f32>(param._28) * wave));
+        threshold = base + static_cast<int>((rate - 0.7f) / 0.3f * static_cast<f32>(param._24));
+        alpha = threshold - static_cast<int>((1.5f - rate) * (static_cast<f32>(param._28) * wave));
     }
     carryItem.flash().set(Color(0xFF, 0x10, 0x00, alpha));
     return angle;
