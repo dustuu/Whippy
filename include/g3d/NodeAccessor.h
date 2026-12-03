@@ -36,6 +36,7 @@ public:
 #endif
 
     hel::math::Vector3 worldTrans() const;
+    hel::math::Vector3 animResultTrans() const;
     hel::math::Direction3 worldRotate() const;
     hel::math::Vector3 worldScale() const;
     bool isVisible() const;

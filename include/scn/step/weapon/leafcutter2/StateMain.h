@@ -8,10 +8,13 @@ namespace step {
 namespace weapon {
 namespace leafcutter2 {
 
-// TODO: stub
 class StateMain : public StateBase {
 public:
     StateMain(Weapon* weapon);
+    virtual void procAnim();
+    virtual void procMove();
+    virtual void procFixPos();
+    virtual void procObjCollReact();
 };
 
 }}}}  // namespace scn::step::weapon::leafcutter2
