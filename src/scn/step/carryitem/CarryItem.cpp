@@ -9,6 +9,19 @@
 #include "gobj/Model.h"
 #include "scn/step/hero/AbilityKindUtil.h"
 #include "gobj/FootState.h"
+#include "hel/geo/Rect.h"
+#include "scn/step/camera/MainCamera.h"
+#include "scn/step/core/PermSoundSE.h"
+#include "scn/step/core/PermEffect.h"
+#include "scn/step/arena/Manager.h"
+#include "scn/arena/ArenaData.h"
+#include "scn/step/map/KindUtil.h"
+#include "scn/step/Context.h"
+#include "scn/step/StorageAccessor.h"
+#include "hel/math/Math.h"
+#include "scn/step/carryitem/StateBase.h"
+#include "scn/step/sfx/DarknessRoot.h"
+#include "scn/step/DebugStepSettingProxy.h"
 #include "gobj/Location.h"
 #include "gobj/Move.h"
 #include "gobj/Target.h"
@@ -28,6 +41,8 @@
 #include "scn/step/carryitem/balloonbomb/StateFall.h"
 #include "scn/step/carryitem/candle/StateFall.h"
 #include "scn/step/carryitem/common/StateGather.h"
+#include "scn/step/carryitem/common/StateSpaceJump.h"
+#include "scn/step/carryitem/common/StateWaitReput.h"
 #include "scn/step/carryitem/cracker/StateFall.h"
 #include "scn/step/carryitem/invisiblestone/StateFall.h"
 #include "scn/step/carryitem/lockkey/StateFall.h"
@@ -111,6 +126,152 @@ CarryItem::~CarryItem() {
 
 util::ObjRefHandle<CarryItem> CarryItem::handle() {
     return mHandleOwner.handle();
+}
+
+void CarryItem::procAnim() {
+    if (mIsDead || mObjStop->isStopped()) {
+        return;
+    }
+    if (!mUser.wasSet()) {
+        mLifetime->update();
+    }
+    if (mLifetime->isDead()) {
+        deadWithEffect();
+        return;
+    }
+    mModel->procAnim();
+    mWater->update();
+    mModel->shake().update();
+    f32 max;
+    f32 radius = _50 + 0.01f * IndiviUtil::CollideRadius(mKind);
+    max = IndiviUtil::CollideRadius(mKind);
+    _50 = hel::math::Math::Min(radius, max);
+    mStateChanger->changeStateIfPossible();
+    static_cast<StateBase&>(mStateChanger->currentState()).procAnim();
+    mStateChanger->changeStateIfPossible();
+    if (mDarknessLight.isConstruct()) {
+        mDarknessLight->updateFrame();
+    }
+}
+
+void CarryItem::procMove() {
+    if (mIsDead || mObjStop->isStopped()) {
+        return;
+    }
+    mLocation->updatePrevPos();
+    mStateChanger->changeStateIfPossible();
+    static_cast<StateBase&>(mStateChanger->currentState()).procMove();
+    mStateChanger->changeStateIfPossible();
+}
+
+void CarryItem::procMapColl() {
+    if (mIsDead || mObjStop->isStopped()) {
+        return;
+    }
+    mLandConstraint->update(mMapColl->result());
+    mWorldCage->proc();
+    if (mWorldCage->isTooFar()) {
+        deadWithEffect();
+        return;
+    }
+    mMapColl->procMapColl();
+}
+
+void CarryItem::procConstraint() {
+    if (mIsDead || mObjStop->isStopped()) {
+        return;
+    }
+    mStateChanger->changeStateIfPossible();
+    static_cast<StateBase&>(mStateChanger->currentState()).procConstraint();
+    mStateChanger->changeStateIfPossible();
+}
+
+void CarryItem::procObjCollReact() {
+    if (mIsDead || mObjStop->isStopped()) {
+        return;
+    }
+    mStateChanger->changeStateIfPossible();
+    static_cast<StateBase&>(mStateChanger->currentState()).procObjCollReact();
+    mStateChanger->changeStateIfPossible();
+    if (mShadow.isConstruct()) {
+        mShadow->update();
+    }
+}
+
+void CarryItem::procReadyToRender() {
+    if (mIsDead) {
+        return;
+    }
+    mFlash->update();
+    mModel->procReadyToRender();
+    if (mDarknessLight.isConstruct() && IndiviUtil::IsEnableDarknessLight(*this) && canShowDarknessLight()) {
+        mComponent.darknessRoot().lightsAdd(*mDarknessLight.operator->());
+    }
+}
+
+void CarryItem::updateUseGPU() {
+    mFlash->updateUseGPU();
+    if (mShadow.isConstruct()) {
+        mShadow->updateUseGPU();
+    }
+}
+
+// TODO: the original asks one of DebugStepSettingProxy's settings, which the link folded together; which one
+// is not known.
+void CarryItem::drawDebug() {
+    if (!mIsDead && DebugStepSettingProxy::GetDebugDrawSettingMapCollActor()) {
+        mapColl().drawDebug();
+    }
+}
+
+void CarryItem::dead() {
+    if (mIsDead) {
+        return;
+    }
+    if (mKind == 1) {
+        mEffect->releaseAndVanish();
+        mEffectBack->releaseAndVanish();
+        mEffectWarp->releaseAndVanish();
+    }
+    deadProc();
+    if (!isDisableReputItem() && isFastReputItem() && mObjGenerator != 0) {
+        reset();
+        mStateChanger->setNextState<common::StateWaitReput, CarryItem*>(this);
+        mStateChanger->changeStateIfPossible();
+    } else {
+        vanishObjGenerator();
+    }
+    if (mKind == 2 && mComponent.arenaManager().isArena() && map::KindUtil::IsArenaStage(mComponent.context().mapKind)) {
+        mComponent.arenaManager().setBoxState(static_cast<scn::arena::ArenaData::BoxState>(1));
+    }
+}
+
+void CarryItem::deadWithEffect() {
+    if (mIsDead) {
+        return;
+    }
+    mEffect->releaseAndVanish();
+    mEffectWarp->releaseAndVanish();
+    mComponent.permEffect().normal().requestP(static_cast<effect::Kind>(IndiviUtil::DeadEffectKind(mKind)), centerPos());
+    Vector3 pos = location().pos();
+    hel::geo::Rect rect = mComponent.mainCamera().getViewRect();
+    bool isInView = true;
+    if (pos.x < rect._8 - 2.0f) {
+        isInView = false;
+    }
+    if (pos.x > 2.0f + rect._C) {
+        isInView = false;
+    }
+    if (pos.y < rect._4 - 2.0f) {
+        isInView = false;
+    }
+    if (pos.y > 2.0f + rect._0) {
+        isInView = false;
+    }
+    if (isInView) {
+        mComponent.permSoundSE().start(0x100);
+    }
+    dead();
 }
 
 void CarryItem::setObjGenerator(ogen::Generator& generator) {
@@ -417,6 +578,78 @@ bool CarryItem::isRunThroughItem() const {
 
 bool CarryItem::isAirThroughItem() const {
     return IndiviUtil::IsAirThroughItem(mKind);
+}
+
+void CarryItem::onStepOver() {
+    if (mKind == 3 && mUseCount != 1) {
+        mModel->reqScript(1);
+        mEffectBack->release();
+        mUseCount = 2;
+    }
+}
+
+void CarryItem::onSpaceJumpEnd() {
+    setupIndivi();
+}
+
+Vector3 CarryItem::centerPos() const {
+    return mLocation->pos() + Vector3(0.0f, 0.5f, 0.0f);
+}
+
+gobj::FootState& CarryItem::footState() {
+    return mFootState.ref();
+}
+
+gobj::Location& CarryItem::location() {
+    return mLocation.ref();
+}
+
+gobj::Move& CarryItem::move() {
+    return mMove.ref();
+}
+
+chara::Model& CarryItem::model() {
+    return mModel.ref();
+}
+
+chara::Effect& CarryItem::effectBack() {
+    return mEffectBack.ref();
+}
+
+chara::Effect& CarryItem::effectWarp() {
+    return mEffectWarp.ref();
+}
+
+ObjStop& CarryItem::objStop() {
+    return mObjStop.ref();
+}
+
+chara::Lifetime& CarryItem::lifetime() {
+    return mLifetime.ref();
+}
+
+MapColl& CarryItem::mapColl() {
+    return mMapColl.ref();
+}
+
+chara::ObjCollLite& CarryItem::objColl() {
+    return mObjColl.ref();
+}
+
+chara::Water& CarryItem::water() {
+    return mWater.ref();
+}
+
+Flash& CarryItem::flash() {
+    return mFlash.ref();
+}
+
+chara::WorldCage& CarryItem::worldCage() {
+    return mWorldCage.ref();
+}
+
+util::StateChanger<IState, 256>& CarryItem::stateChanger() {
+    return mStateChanger.ref();
 }
 
 // TODO: stand-ins, names unknown. The original tests the five super abilities through nested inline functions,
@@ -746,5 +979,42 @@ void CarryItem::reset() {
     }
 }
 #undef MF_FUNCTION
+
+void CarryItem::deadProc() {
+    if (mUser.wasSet()) {
+        mUser->clearTargetItem();
+        mUser.reset();
+    }
+    mObjColl->clearAttack();
+    mIsDead = true;
+}
+
+void CarryItem::deadProcReleaseEffect() {
+    mEffect->releaseAndVanish();
+    mEffectBack->releaseAndVanish();
+    mEffectWarp->releaseAndVanish();
+    deadProc();
+}
+
+bool CarryItem::isDisableReputItem() const {
+    if (mKind == 1 && StorageAccessor::GetLockKeyUsed(mComponent, _18)) {
+        return true;
+    }
+    if (isStageItem() &&
+        StorageAccessor::IsExistIgnoreObj(mComponent, mComponent.context().mapKind, reinterpret_cast<const hel::math::Vec2&>(_C))) {
+        return true;
+    }
+    return false;
+}
+
+bool CarryItem::canShowDarknessLight() const {
+    if (!mDarknessLight.isConstruct()) {
+        return false;
+    }
+    if (mModel->isVisible()) {
+        return true;
+    }
+    return _58;
+}
 
 }}}  // namespace scn::step::carryitem

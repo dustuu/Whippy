@@ -18,6 +18,7 @@ public:
     bool isInWater() const;
     void setForbidEffect(bool isForbid);
     void setUseCallback(bool flag);
+    void update();
     bool isPosInWater(const hel::math::Vector2& offset) const;
 };
 

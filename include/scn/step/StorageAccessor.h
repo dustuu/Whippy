@@ -8,6 +8,7 @@
 #include "scn/step/map/BinGmkGeneralKind.h"
 #include "scn/step/map/Kind.h"
 #include "storage/StoryMode.h"
+#include "hel/math/Vec2.h"
 #include "types.h"
 
 namespace scn {
@@ -18,6 +19,8 @@ class Component;
 class StorageAccessor {
 public:
     static void BookingSave_AtCtrl();
+    static bool GetLockKeyUsed(Component& component, u32 index);
+    static bool IsExistIgnoreObj(Component& component, map::Kind mapKind, const hel::math::Vec2& pos);
     static void BookingSave_AtExit();
     static bool IsExistGmkCommon(Component& component, map::BinGmkGeneralKind kind, map::Kind mapKind, u32 index);
     static void AddGmkCommon(Component& component, map::BinGmkGeneralKind kind, map::Kind mapKind, u32 index);

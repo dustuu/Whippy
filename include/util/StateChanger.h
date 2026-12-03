@@ -141,6 +141,8 @@ public:
     StateChanger(IStateCallback& callback) : StateChangerBase(callback), mStateBuffer() {}
     ~StateChanger();
 
+    T& currentState() { return static_cast<T&>(currentStateRef()); }
+
     template <typename S, typename A1>
     void setNextState(A1 a1) {
         typedef typename StateArgValue<A1>::Type V1;

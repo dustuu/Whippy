@@ -12,6 +12,7 @@ class Shake {
 public:
     void request(ShakeKind kind);
     void clear();
+    void update();
 };
 
 }}}  // namespace scn::step::chara

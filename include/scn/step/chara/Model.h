@@ -44,6 +44,8 @@ public:
     void setDynamicsEnable();
     void changeDynamics(const ModelDesc::DynamicsDesc& desc);
     void procFixPos();
+    void procReadyToRender();
+    void procAnim();
     void registerScriptCallback(gobj::IScriptCallback& callback);
     void unregisterScriptCallback(gobj::IScriptCallback& callback);
     void onHitStopStart();

@@ -8,6 +8,7 @@ class DebugStepSettingProxy {
 public:
     static bool GetGeneralSettingIsReverseWorld();
     static bool GetAlertInfoBossHandicapMonitor();
+    static bool GetDebugDrawSettingMapCollActor();
     static int GetHeroSettingStoneKind();
 };
 

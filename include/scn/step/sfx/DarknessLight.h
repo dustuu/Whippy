@@ -28,6 +28,7 @@ public:
 
     void setCustomScale(f32 scale);
     void setPos(const hel::math::Vector3& pos);
+    void updateFrame();
 #ifdef SCN_STEP_SFX_DARKNESSLIGHT_MEMBERS
 
 private:
