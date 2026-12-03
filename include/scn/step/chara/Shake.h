@@ -11,6 +11,7 @@ namespace chara {
 class Shake {
 public:
     void request(ShakeKind kind);
+    void clear();
 };
 
 }}}  // namespace scn::step::chara

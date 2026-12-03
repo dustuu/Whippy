@@ -145,6 +145,12 @@ public:
     f32 getThrowPowerRate() const;
     void setNextStateDefault();
     void put(const Desc& desc);
+    void setupConstruct();
+    void setupModelRotCtrl();
+    void setupEffect();
+    void setupIndivi();
+    void deadProc();
+    bool chkCollideCore(const hel::math::Vector2& pos, u64 uid, bool isSwitch);
     void reset();
     void deadProcReleaseEffect();
     bool isDisableReputItem() const;
